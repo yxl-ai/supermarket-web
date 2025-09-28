@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+	<style lang="scss">
+	  .like {
+	    cursor: pointer;
+	    font-size: 25px;
+	    display: inline-block;
+	  }
+	</style>
+	
+	<link rel="stylesheet" href="element-ui/lib/theme-chalk/index.css">
+	<script src="js/vue.js"></script>
+	<script src="element-ui/lib/index.js"></script>
+	<script src="js/axios-0.18.0.js"></script>
+	<script src="js/server.js" ></script>
+	<script type="text/javascript" src="js/echarts.min.js"></script>
+	
+</head>
+<body>
+<div id="div">
+	  <template>
+	    <div>
+			<el-row>
+				<el-col :span="6">
+	              <el-card shadow="hover" style="width: 100%;">
+	                <div slot="header" class="clearfix">
+	                  <span><i class="el-icon-s-flag" style="color: red"></i>今日账单数</span>
+	                </div>
+	                <div style="font-size: 18px;text-align: center; margin-top: 15px;">
+	                  {{todaycount}} 笔
+	                </div>
+	                <div style="margin-top: 15px;"></div>
+	              </el-card>
+	            </el-col>
+				<el-col :span="6">
+				  <el-card shadow="hover" style="width: 100%;">
+				    <div slot="header" class="clearfix">
+				      <span><i class="el-icon-s-flag" style="color: yellow"></i>昨日账单数</span>
+				    </div>
+				    <div style="font-size: 18px;text-align: center; margin-top: 15px;">
+				      {{yesterdaycount}} 笔
+				    </div>
+				    <div style="margin-top: 15px;"></div>
+				  </el-card>
+				</el-col>
+				<el-col :span="6">
+				  <el-card shadow="hover" style="width: 100%;">
+				    <div slot="header" class="clearfix">
+				      <span><i class="el-icon-s-flag" style="color: blue"></i>本周账单数</span>
+				    </div>
+				    <div style="font-size: 18px;text-align: center; margin-top: 15px;">
+				      {{weekcount}} 笔
+				    </div>
+				    <div style="margin-top: 15px;"></div>
+				  </el-card>
+				</el-col>
+				<el-col :span="6">
+				  <el-card shadow="hover" style="width: 100%;">
+				    <div slot="header" class="clearfix">
+				      <span><i class="el-icon-s-flag" style="color: green"></i>本月账单数</span>
+				    </div>
+				    <div style="font-size: 18px;text-align: center; margin-top: 15px;">
+				      {{monthcount}} 笔
+				    </div>
+				    <div style="margin-top: 15px;"></div>
+				  </el-card>
+				</el-col>
+			</el-row>
+			<div style="margin-top: 25px;"></div>
+			<el-row>
+				<el-col :span="12">
+				  <el-card shadow="hover" style="width: 100%;">
+				    <div slot="header" class="clearfix">
+				      <span><i class="el-icon-top-right" style="color: red"></i>最近7天账单数量趋势</span>
+				    </div>
+				    <div id="container1" style="height: 300px; font-size: 18px;text-align: center;">
+				      
+				    </div>
+				  </el-card>
+				</el-col>
+				<el-col :span="12">
+				  <el-card shadow="hover" style="width: 100%;">
+				    <div slot="header" class="clearfix">
+				      <span><i class="el-icon-s-data" style="color: green"></i>最近7天账单金额趋势</span>
+				    </div>
+				    <div id="container2" style="height: 300px; font-size: 18px;text-align: center;">
+				     
+				    </div>
+				  </el-card>
+				</el-col>
+			</el-row>
+	    </div>
+		
+	  </template>
+</div>
+	
+	
+	
+</body>
+</html>
+<script>
+	var vm = new Vue({
+		el:"#div",
+		data:{
+			todaycount: 0,
+			yesterdaycount: 0,
+			weekcount: 0,
+			monthcount: 0
+		},
+		methods:{
+			show:function(){
+				//发送请求到后端获取统计的今日账单数、昨日账单数、本周账单数、本月账单数
+				axios.get(
+						server_url + "/welcome/statBillCount"
+				).then(resp=>{
+					if(resp.data.flag){
+						//获取后端响应的结果赋值给data中的变量,然后在页面上方使用{{}}插值表达式显示出来
+						this.todaycount = resp.data.data.todaycount;
+						this.yesterdaycount = resp.data.data.yesterdaycount;
+						this.weekcount = resp.data.data.weekcount;
+						this.monthcount = resp.data.data.monthcount;
+					}
+				}).catch(err=>{
+					console.log(err);
+				})
+			}
+		},
+		mounted:function(){
+			//页面打开加载时执行下方脚本代码
+			this.show();
+		}
+	})
+</script>
+<script>
+	var vm = new Vue({
+		el:"#container1",
+		data:{
+			option:{
+				  xAxis: {
+					type: 'category',
+					data: []
+				  },
+				  yAxis: {
+					type: 'value'
+				  },
+				  series: [
+					{
+					  data: [],
+					  type: 'line'
+					}
+				  ]
+			}
+		},
+		methods:{
+			echartsInit:function() {
+			      // 在生命周期中挂载
+			      echarts.init(document.getElementById('container1')).setOption(this.option);
+			},
+			show1:function(){
+				//发送请求到后端获取最近7天的账单数量
+				axios.get(
+						server_url + "/welcome/selectRecentBillCount"
+				).then(resp=>{
+					if(resp.data.flag){
+						//获取后端响应的结果赋值给data中的变量,然后在页面上方使用{{}}插值表达式显示出来
+						for(let i=0; i<resp.data.data.length; i++){
+							this.option.xAxis.data.push(resp.data.data[i].billdate);
+							this.option.series[0].data.push(resp.data.data[i].dailycount);
+						}
+					}
+				}).catch(err=>{
+					console.log(err);
+				})
+			}
+		},
+		mounted:function(){
+			this.show1();
+			
+			setTimeout(()=>{
+				this.echartsInit();
+			},1000)
+			
+		}
+	})
+</script>
+<script>
+	var vm = new Vue({
+		el:"#container2",
+		data:{
+			option:{
+				xAxis: {
+						type: 'category',
+						data: []
+				},
+				yAxis: {
+						type: 'value'
+				},
+				series: [
+					{
+						data: [],
+						type: 'bar',
+						showBackground: true,
+						backgroundStyle: {
+							color: 'rgba(180, 180, 180, 0.2)'
+						}
+					}
+				]
+			}
+		},
+		methods:{
+			echartsInit:function() {
+			      // 在生命周期中挂载
+			      echarts.init(document.getElementById('container2')).setOption(this.option)
+			},
+			show2:function(){
+				//发送请求到后端获取最近7天的账单金额统计
+				axios.get(
+						server_url + "/welcome/selectRecentBillMoney"
+				).then(resp=>{
+					if(resp.data.flag){
+						//获取后端响应的结果赋值给data中的变量,然后在页面上方使用{{}}插值表达式显示出来
+						for(let i=0; i<resp.data.data.length; i++){
+							this.option.xAxis.data.push(resp.data.data[i].billdate);
+							this.option.series[0].data.push(resp.data.data[i].dailytotalamount);
+						}
+					}
+				}).catch(err=>{
+					console.log(err);
+				})
+			}
+		},
+		mounted:function(){
+			this.show2();
+			
+			setTimeout(()=>{
+				this.echartsInit();
+			},1000)
+		}
+	})
+</script>

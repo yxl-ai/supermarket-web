@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>超市账单管理系统</title>
+    <style type="text/css">
+        .el-header {
+            background-color: #545c64;
+        }
+
+        .header-img {
+            margin-top: 15px;
+        }
+
+        .face {
+            margin-top: 5px;
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+        }
+        .el-dropdown-link {
+            cursor: pointer;
+            color: whitesmoke;
+            line-height: 60px;
+        }
+        .el-icon-arrow-down {
+            font-size: 12px;
+        }
+        .text{
+            float: right;
+        }
+        .avatar-uploader .el-upload {
+            border: 1px dashed #d9d9d9;
+            border-radius: 6px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        .avatar-uploader .el-upload:hover {
+            border-color: #409EFF;
+        }
+        .avatar-uploader-icon {
+            font-size: 28px;
+            color: #8c939d;
+            width: 78px;
+            height: 78px;
+            line-height: 78px;
+            text-align: center;
+        }
+        .avatar {
+            width: 78px;
+            height: 78px;
+            display: block;
+        }
+    </style>
+    <link rel="stylesheet" href="element-ui/lib/theme-chalk/index.css">
+    <script src="js/vue.js"></script>
+    <script src="element-ui/lib/index.js"></script>
+	<script src="js/axios-0.18.0.js"></script>
+    <script src="js/server.js" ></script>
+</head>
+<body>
+<div id="div">
+    <el-container>
+        <!--头部区域-->
+        <el-header class="el-header" style="height: 60px">
+            <!--水平排列，根据el-container的特点，添加该组件-->
+            <el-container>
+                <!--logo图片-->
+                <div>
+                    <el-image src="img/buy.png" class="header-img"></el-image>
+                    <div style="margin-top: 20px;float: left;float: right;color: white;font-family: 微软雅黑">超市账单管理系统</div>
+                </div>
+                <!--顶部导航-->
+                <el-dropdown style="margin-left: auto;padding-right: 20px">
+					<span class="el-dropdown-link">
+						<img :src="loginUser.headUrl" class="face"/>
+						<div class="text">{{loginUser.role.roleName}}:{{loginUser.userCode}}, 欢迎您<i class="el-icon-arrow-down el-icon--right"></i></div>
+					</span>
+                    <el-dropdown-menu slot="dropdown">
+                        <el-dropdown-item @click.native="showEditUserView()">个人资料</el-dropdown-item>
+						<el-dropdown-item divided @click.native="showEditPwdView()">密码修改</el-dropdown-item>
+                        <el-dropdown-item divided @click.native="logout()">注销退出</el-dropdown-item>
+						
+                    </el-dropdown-menu>
+                </el-dropdown>
+            </el-container>
+        </el-header>
+        <el-container style="height: 650px; border: 1px solid #eee">
+            <!--侧边栏区域-->
+            <el-aside width="200px" style="background-color: rgb(238, 241, 246)" id="aside">
+                <el-menu :default-openeds="['1','2','3']">
+                    <el-submenu index="1">
+                        <template slot="title"><i class="el-icon-menu"></i>供应商管理</template>
+                            <el-menu-item index="1-1" @click="toHtml('providerAdd.html')">
+                                <i class="el-icon-help"></i>添加供应商
+							</el-menu-item>
+                            <el-menu-item index="1-2"  @click="toHtml('providerList.html')">
+                                <i class="el-icon-help"></i>供应商列表
+							</el-menu-item>
+                    </el-submenu>
+                    <el-submenu index="2">
+                        <template slot="title"><i class="el-icon-menu"></i>账单管理</template>
+                            <el-menu-item index="2-1" @click="toHtml('billAdd.html')">
+                                <i class="el-icon-help"></i>添加账单
+                            </el-menu-item>
+                            <el-menu-item index="2-2" @click="toHtml('billList.html')">
+								<i class="el-icon-help"></i>账单列表
+                            </el-menu-item>
+                    </el-submenu>
+                    <el-submenu index="3" v-if="loginUser.userRole && (loginUser.role.roleName === '系统管理员' || loginUser.role.roleName === '经理')">
+                        <template slot="title"><i class="el-icon-menu"></i>用户管理</template>
+                            <el-menu-item index="3-1" @click="toHtml('userAdd.html')">
+                                <i class="el-icon-help"></i>添加用户
+                            </el-menu-item>
+							<el-menu-item index="3-2" @click="toHtml('userList.html')">
+							    <i class="el-icon-help"></i>用户列表
+							</el-menu-item>
+                    </el-submenu>
+                </el-menu>
+            </el-aside>
+            <!--主区域-->
+            <el-container>
+                <el-main>
+                    <iframe id="myframe" false="false" :src="iframeSrc" scrolling="none" frameborder="0"
+                            style="top:80px;left: 120px; width: 100%;height:600px"></iframe>
+                </el-main>
+            </el-container>
+            
+        </el-container>
+    </el-container>
+	
+	<!-- 个人资料 -->
+	<el-dialog title="个人资料" :visible.sync="userEditFormVisible">
+	  <el-form :model="userEditForm" ref="userEditForm">
+			<el-form-item label="用户名称" prop="userName" :label-width="formLabelWidth">
+			    <el-input v-model="userEditForm.userName"></el-input>
+			</el-form-item>
+			<el-form-item label="性别" prop="gender" :label-width="formLabelWidth">
+			    <el-radio v-model="userEditForm.gender" label="1" >男</el-radio>
+			    <el-radio v-model="userEditForm.gender" label="2" >女</el-radio>
+			</el-form-item>
+			<el-form-item label="出生日期" prop="birthday" :label-width="formLabelWidth">
+				<el-date-picker
+				  v-model="userEditForm.birthday"
+				  type="date"
+				  placeholder="选择日期"
+				  value-format="yyyy-MM-dd" >
+				</el-date-picker>
+			</el-form-item>
+			
+			<el-form-item label="手机" prop="phone" :label-width="formLabelWidth">
+			    <el-input v-model="userEditForm.phone"></el-input>
+			</el-form-item>
+			<el-form-item label="地址" prop="address" :label-width="formLabelWidth">
+			    <el-input  v-model="userEditForm.address"></el-input>
+			</el-form-item>
+			<el-form-item label="用户头像" prop="headUrl" :label-width="formLabelWidth">
+			    <el-upload
+						size="mini"
+						class="avatar-uploader"
+						v-bind:action="requestUrl"
+						:show-file-list="false"
+						:on-success="handleAvatarSuccess"
+						:before-upload="beforeAvatarUpload">
+					<img v-if="userEditForm.headUrl" :src="userEditForm.headUrl" class="avatar">
+					<i v-else class="el-icon-plus avatar-uploader-icon"></i>
+				</el-upload>
+			</el-form-item>
+	  </el-form>
+	  <div slot="footer" class="dialog-footer">
+			<el-button @click="userEditFormVisible = false">取 消</el-button>
+	        <el-button type="primary" @click="doUpdateUser()">确 定</el-button>
+	  </div>
+	</el-dialog>
+	
+	<!-- 密码修改 -->
+	<el-dialog title="密码修改" :visible.sync="pwdEditFormVisible">
+	  <el-form :model="pwdEditForm" :rules="pwdEditRules" ref="pwdEditForm">
+			<el-form-item label="旧密码" prop="userPassword" :label-width="formLabelWidth">
+			    <el-input type="password" v-model="pwdEditForm.userPassword"></el-input>
+			</el-form-item>
+			<el-form-item label="新密码" prop="newPwd" :label-width="formLabelWidth">
+			    <el-input  type="password"  v-model="pwdEditForm.newPwd"></el-input>
+			</el-form-item>
+			<el-form-item label="确认密码" prop="confirmNewPwd" :label-width="formLabelWidth">
+			    <el-input type="password"  v-model="pwdEditForm.confirmNewPwd" ></el-input>
+			</el-form-item>
+	  </el-form>
+	  <div slot="footer" class="dialog-footer">
+			<el-button @click="pwdEditFormVisible = false">取 消</el-button>
+	        <el-button type="primary" @click="doUpdatePwd('pwdEditForm')">确 定</el-button>
+	  </div>
+	</el-dialog>
+	
+</div>
+</body>
+<script type="application/javascript">
+	
+	<!-- 登录成功后根据用户权限,除了系统管理员才能操作用户管理模块 -->
+	
+    new Vue({
+            el: '#div',
+            data: {
+                url: 'img/img.jpg',
+                iframeSrc: 'welcome.html',
+				formLabelWidth: '120px', //设置对话框输入框的宽度
+				//个人资料
+				userEditFormVisible:false,
+				userEditForm:{
+					gender: '1',
+					headUrl: 'img/face.png'
+				},
+				//密码修改
+				pwdEditFormVisible:false,
+				pwdEditForm:{
+					userPassword:'',
+					newPwd:'',
+					confirmNewPwd:''
+				},
+				pwdEditRules: {
+					userPassword: [{
+						required: true,
+						message: '请输入旧密码',
+						trigger: 'blur'
+					}],
+					newPwd: [{
+						required: true,
+						message: '请输入新密码',
+						trigger: 'blur'
+					}],
+					confirmNewPwd: [{
+						required: true,
+						message: '请输入确认密码',
+						trigger: 'blur'
+					}]
+				},
+				// 修改Vue实例的 data 初始化，提供完整结构
+				loginUser:{
+					role: {roleName: ""},
+					roleName: "",
+					headUrl: "",
+					userCode: ""
+				},
+				requestUrl: server_url + "/servlet/upload"
+            },
+            methods: {
+				//左侧导航到HTML页面
+                toHtml(page){
+					//解决iframe缓存问题
+					let time=new Date().getTime();
+					this.iframeSrc = page + "?t="+time;
+				},
+				showEditUserView(){
+                	//1.显示对话框
+					this.userEditFormVisible = true;
+					//2.取出本地存储的数据转换为json对象再显示页面
+					var loginUserStr = localStorage.getItem("loginUser");
+					if(null != loginUserStr && "" != loginUserStr){
+						//将json字符串转换为json对象
+						var loginUser = JSON.parse(loginUserStr);
+						this.userEditForm = loginUser;
+						this.userEditForm.gender = this.userEditForm.gender.toString();
+					}
+				},
+				//上传成功
+				handleAvatarSuccess(res, file) {
+					console.log(res);
+					console.log(file);
+					this.userEditForm.headUrl = qiniu_url + res.data;
+					console.log(this.userEditForm.headUrl);
+				},
+				//上传前准备
+				beforeAvatarUpload(file) {
+					const isJPG = file.type === 'image/jpeg';
+					const isLt2M = file.size / 1024 / 1024 < 2;
+
+					if (!isJPG) {
+						this.$message.error('上传头像图片只能是 JPG 格式!');
+					}
+					if (!isLt2M) {
+						this.$message.error('上传头像图片大小不能超过 2MB!');
+					}
+					return isJPG && isLt2M;
+				},
+				doUpdateUser(){
+					//发送请求
+					axios.post(
+							server_url + "/user/update",
+							"&id=" + this.userEditForm.id +
+							"&userName=" + this.userEditForm.userName +
+							"&gender=" + this.userEditForm.gender +
+							"&birthday=" + this.userEditForm.birthday +
+							"&phone=" + this.userEditForm.phone +
+							"&address=" + this.userEditForm.address +
+							"&headUrl=" + this.userEditForm.headUrl
+					).then(resp=>{
+						if(resp.data.flag){
+							//提示成功信息
+							this.$message({
+								message: resp.data.message,
+								type: 'success'
+							});
+							//隐藏对话框
+							this.userEditFormVisible = false;
+							console.log(this.userEditForm);
+							//更新本地存储中的用户数据
+							localStorage.setItem("loginUser", JSON.stringify(this.userEditForm));
+						}
+					}).catch(err=>{
+						console.log(err);
+					})
+				},
+				
+				showEditPwdView(){
+					this.pwdEditFormVisible = true;
+				},
+				doUpdatePwd(formName){
+					this.$refs[formName].validate((valid) => {
+						if (valid) {
+							if(this.pwdEditForm.newPwd != this.pwdEditForm.confirmNewPwd){
+								this.$message.warning("新密码和确认密码不一致,请重新输入");
+							}else{
+								var loginUser = JSON.parse(localStorage.getItem("loginUser")); //将localstorage中的json字符串转换为json对象
+								//发送请求到服务端 用户ID,旧密码,新密码
+								axios.post(
+										server_url + "/user/updatePwd",
+										"&id=" + loginUser.id +
+										"&userPassword=" + this.pwdEditForm.userPassword +
+										"&newPwd=" + this.pwdEditForm.newPwd
+								).then(resp=>{
+									if(resp.data.flag){
+										//给出成功提示
+										this.$message({
+											message: resp.data.message,
+											type: 'success',
+											onClose: this.logout  //成功提示3秒后调用退出函数发送退出请求到服务端然后跳转登录页面
+										});
+									}else{
+										this.$message.error(resp.data.message);
+									}
+
+								}).catch(err=>{
+									console.log(err);
+								})
+							}
+						}
+					});
+				},
+				
+				logout(){
+					//请求后台，在Servlet中注销用户
+					axios.get(
+							server_url + "/user/logout"
+					).then(resp=>{
+						if(resp.data.code == "00"){
+							//退出成功
+							//清除本地存储的数据
+							localStorage.removeItem("loginUser");
+							//跳转到登录页面
+							window.location.href = "login.html";
+						}
+					}).catch(err=>{
+						console.log(err);
+					})
+					
+					localStorage.removeItem("loginUser");
+					//跳转到登录页面
+					location.href='login.html';
+				},
+            },
+			mounted:function(){
+            	var loginUserStr = localStorage.getItem("loginUser"); //取出的json字符串
+            	if(loginUserStr != null && "" != loginUserStr){
+					//将json字符串转换为json对象
+					this.loginUser = JSON.parse(loginUserStr);
+					if(this.loginUser.headUrl == null || this.loginUser.headUrl == ""){
+						this.loginUser.headUrl = "img/face.png"
+					}
+				}
+			}
+        }
+    );
+</script>
+</html>
